@@ -513,6 +513,8 @@ echo "--- timing"
 # Timings are noisy when the machine is busy: a gate passes if ANY of up to 3 attempts meets it, and every attempt is printed.
 PERL_P95='($sh, $hook, $pl, $st) = @ARGV; for (1..200) { unlink $st if $st; open(STDIN, "<", $pl); open(STDOUT, ">", "/dev/null"); $t = time; system($sh, $hook); push @d, (time - $t) * 1000 } @d = sort { $a <=> $b } @d; printf STDERR "%.1f %.1f %.1f", $d[100], $d[189], $d[199]'
 BUDGET="${KP_BENCH_MS:-50}"   # p95 budget per hook call; CI raises it on shared macOS runners, where spawning processes is ~5x slower than on a laptop
+# Woodpecker's Linux lanes run in Daytona sandboxes on a shared host at 4 vCPU: p95 42-68 ms seen for H3 (2026-12-05), so 150 there
+[ "${CI_SYSTEM_NAME:-}" = woodpecker ] && [ "$BUDGET" -lt 150 ] && BUDGET=150
 bench_hook() { # bench_hook <label> <script> <payload> [statefile-to-unlink] [gate]  -> PASS if p95 < $BUDGET ms in any of 3 attempts
   _bt=1; _bok=0
   while [ "$_bt" -le 3 ]; do
