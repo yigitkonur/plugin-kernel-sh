@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # validate.sh -- structural checks for the plugin repo. Exit 1 on any failure.
-#  1 claude plugin validate --strict (marketplace, plugin, skills) when `claude` is installed
+#  1 claude plugin validate --strict (marketplace and plugins via scripts/kit/check-manifests.py, skills) when `claude` is installed
 #  2 every .json parses
 #  3 SKILL.md frontmatter is valid YAML (python3+pyyaml if present, else a plain-scalar heuristic)
 #  4 every references/ or scripts/ path named in a SKILL.md, and every ${CLAUDE_PLUGIN_ROOT}/ path named in
@@ -20,7 +20,9 @@ PLUGINS="$(jq -r '.plugins[].source' .claude-plugin/marketplace.json | sed 's#^\
 
 # 1
 if command -v claude >/dev/null 2>&1; then
-  for t in . $(for P in $PLUGINS; do printf '%s %s ' "$P" "$P/skills"; done); do claude plugin validate "$t" --strict >/dev/null 2>&1 || { bad "claude plugin validate --strict failed on $t"; claude plugin validate "$t" --strict 2>&1 | sed 's/^/  /' >&2; }; done
+  # the marketplace and each plugin go through the kit, which accepts only the claude.ai-only bin/ warning (kernel-dev ships bin/)
+  out="$(python3 scripts/kit/check-manifests.py --validate 2>&1)" || { bad "scripts/kit/check-manifests.py --validate failed"; printf '%s\n' "$out" | sed 's/^/  /' >&2; }
+  for t in $(for P in $PLUGINS; do printf '%s ' "$P/skills"; done); do claude plugin validate "$t" --strict >/dev/null 2>&1 || { bad "claude plugin validate --strict failed on $t"; claude plugin validate "$t" --strict 2>&1 | sed 's/^/  /' >&2; }; done
 else echo "validate: claude not installed, skipping claude plugin validate" >&2; fi
 
 # 2
